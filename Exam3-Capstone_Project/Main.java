@@ -3,48 +3,82 @@ import java.util.List;
 
 public class Main {
 
+    private static int passed = 0;
+    private static int total = 0;
+
+    private static void check(String testName, boolean result) {
+        total++;
+
+        if (result) {
+            passed++;
+            System.out.println(testName + ": PASS");
+        } else {
+            System.out.println(testName + ": FAIL");
+        }
+    }
+
     public static void main(String[] args) {
 
-        SupplyChain supplyChain = new SupplyChain();
+        System.out.println("=== PHASE 4: TESTING AND VERIFICATION ===");
+        System.out.println();
 
-        // Add finished products
-        supplyChain.addNode("Chocolate Cake", "Product");
-        supplyChain.addNode("Chocolate Cookies", "Product");
-        supplyChain.addNode("Vanilla Cake", "Product");
+        // Test 1: Empty supply chain
+        SupplyChain empty = new SupplyChain();
 
-        // Add intermediate ingredients
-        supplyChain.addNode("Chocolate Mix", "Component");
+        check("Test 1 - Empty Supply Chain",
+                empty.findAffectedProducts("Milk").isEmpty());
 
-        // Add raw ingredients
-        supplyChain.addNode("Cocoa Powder", "Ingredient");
-        supplyChain.addNode("Sugar", "Ingredient");
-        supplyChain.addNode("Flour", "Ingredient");
+        // Create supply chain
+        SupplyChain chain = new SupplyChain();
 
-        // Build the supply chain hierarchy
-        supplyChain.addRelationship("Chocolate Cake", "Chocolate Mix");
-        supplyChain.addRelationship("Chocolate Cookies", "Chocolate Mix");
-        supplyChain.addRelationship("Chocolate Mix", "Cocoa Powder");
-        supplyChain.addRelationship("Chocolate Mix", "Sugar");
-        supplyChain.addRelationship("Vanilla Cake", "Flour");
-        supplyChain.addRelationship("Vanilla Cake", "Sugar");
+        chain.addNode("Cake", "Product");
+        chain.addNode("Cookies", "Product");
+        chain.addNode("Bread", "Product");
+        chain.addNode("Frosting", "Ingredient");
+        chain.addNode("Milk", "Ingredient");
+        chain.addNode("Flour", "Ingredient");
 
-        // Simulate a contaminated ingredient
-        String contaminatedIngredient = "Cocoa Powder";
+        chain.addRelationship("Cake", "Frosting");
+        chain.addRelationship("Frosting", "Milk");
+        chain.addRelationship("Cookies", "Milk");
+        chain.addRelationship("Bread", "Flour");
 
-        System.out.println("Supply Chain Traceability & Product Recall");
-        System.out.println("------------------------------------------");
-        System.out.println("Contaminated ingredient: " + contaminatedIngredient);
+        List<String> affected =
+                chain.findAffectedProducts("Milk");
 
-        List<String> affectedProducts =
-                supplyChain.findAffectedProducts(contaminatedIngredient);
+        // Test 2: Direct contamination
+        check("Test 2 - Direct Ingredient Recall",
+                affected.contains("Cookies"));
 
-        System.out.println("\nProducts requiring recall:");
+        // Test 3: Indirect contamination
+        check("Test 3 - Indirect Ingredient Recall",
+                affected.contains("Cake"));
 
-        for (String product : affectedProducts) {
-            System.out.println("- " + product);
-        }
+        // Test 4: Nonexistent ingredient
+        check("Test 4 - Nonexistent Ingredient",
+                chain.findAffectedProducts("Sugar").isEmpty());
 
-        System.out.println("\nTotal affected products: "
-                + affectedProducts.size());
+        // Test 5: Unaffected product
+        check("Test 5 - Unaffected Product",
+                !affected.contains("Bread"));
+
+        // Test 6: Cycle prevention
+        chain.addRelationship("Milk", "Frosting");
+
+        check("Test 6 - Cycle Prevention",
+                chain.findAffectedProducts("Sugar").isEmpty());
+
+        // Test 7: Multiple affected products
+        List<String> results =
+                chain.findAffectedProducts("Milk");
+
+        check("Test 7 - Multiple Affected Products",
+                results.size() == 2
+                && results.contains("Cake")
+                && results.contains("Cookies"));
+
+        System.out.println();
+        System.out.println("Total Passed: " + passed + "/" + total);
+        System.out.println("Total Failed: " + (total - passed));
     }
 }
