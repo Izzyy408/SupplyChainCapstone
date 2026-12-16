@@ -67,7 +67,6 @@ as affected products. Beef Rice Bowl should remain
 unaffected.
 
 ## 4. UML Class Diagram
-
 ```mermaid
 classDiagram
     class IngredientNode {
@@ -83,25 +82,29 @@ classDiagram
     }
 
     class SupplyChain {
-        -HashMap~String, IngredientNode~ products
+        -HashMap~String, IngredientNode~ nodes
         +SupplyChain()
-        +addProduct(IngredientNode product) void
-        +getProduct(String name) IngredientNode
-        +listRawMaterials(String name) List~String~
-        +flagRecall(String rawMaterial) List~String~
-        -collectRawMaterials(IngredientNode node, List~String~ results) void
-        -containsRawMaterial(IngredientNode node, String rawMaterial) boolean
+        +addNode(String name, String type) void
+        +getNode(String name) IngredientNode
+        +addRelationship(String parent, String child) void
+        +findAffectedProducts(String ingredient) List~String~
+        -containsIngredient(IngredientNode node, String ingredient, Set~IngredientNode~ visited) boolean
     }
 
     class Main {
         +main(String[] args) void
     }
 
-    Main ..> SupplyChain : uses
-    SupplyChain "1" *-- "0..*" IngredientNode : manages roots
-    IngredientNode "1" *-- "0..*" IngredientNode : children
-```
+    class SupplyChainTest {
+        -SupplyChain chain
+        +setUp() void
+    }
 
+    Main ..> SupplyChain : uses
+    SupplyChain "1" --> "0..*" IngredientNode : manages
+    IngredientNode "0..*" --> "0..*" IngredientNode : dependencies
+    SupplyChainTest ..> SupplyChain : tests
+```
 ### Class Responsibilities
 
 #### IngredientNode
@@ -236,3 +239,36 @@ affected by contamination.
 This design provides the foundation for implementing
 the Java classes and algorithms in the upcoming phases
 of the Software Development Life Cycle.
+
+## 10. Final Implementation and Design Evolution
+
+During the implementation phase, the original hierarchical tree design evolved into a directed graph structure to support shared ingredient dependencies between multiple finished products.
+
+The final SupplyChain class uses a HashMap to store all ingredient and product nodes. Relationships between nodes are established using the addRelationship() method.
+
+The original flagRecall() method was implemented as findAffectedProducts(), which uses recursive Depth-First Search to identify direct and indirect ingredient dependencies.
+
+A HashSet was introduced to track visited nodes during each traversal. This prevents infinite recursion when circular dependencies are present.
+
+### Final Time Complexity
+
+- Node insertion: O(1) expected.
+- Node retrieval: O(1) expected.
+- Visited-node checking: O(1) expected.
+- DFS traversal for one product: O(V + E).
+- Complete affected-product search: O(V + P(V + E)).
+- Auxiliary search space: O(V), excluding the returned results.
+
+V represents the number of vertices, E represents the number of edges, and P represents the number of finished products.
+
+The final implementation prioritizes correctness, simplicity, and cycle-safe traversal. A trade-off is that separate searches for each product may revisit shared dependencies.
+
+### Final Verification
+
+The completed application was verified using both the Main.java driver and JUnit 5 automated tests.
+
+- Main.java: 7 out of 7 tests passed.
+- JUnit: 7 out of 7 tests passed.
+- Failed tests: 0.
+
+The test scenarios include empty supply chains, direct and indirect recalls, nonexistent ingredients, unaffected products, cycle prevention, and multiple affected products.
